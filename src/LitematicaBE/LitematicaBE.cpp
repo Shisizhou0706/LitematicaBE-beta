@@ -1,6 +1,8 @@
 #include "LitematicaBE/LitematicaBE.h"
 
 #include "LitematicaBE/Version.h"
+#include "LitematicaBE/core/pack/EmbeddedPacks.h"
+#include "LitematicaBE/core/pack/PackInstall.h"
 #include "LitematicaBE/core/place/PlaceConfig.h"
 #include "LitematicaBE/core/save/SaveConfig.h"
 #include "LitematicaBE/core/save/SaveService.h"
@@ -10,6 +12,7 @@
 #include "LitematicaBE/hologram/HologramFacade.h"
 #include "LitematicaBE/mapping/BedrockToJava.h"
 #include "LitematicaBE/mapping/GhostMap.h"
+#include "LitematicaBE/mapping/JavaBlockMap.h"
 #include "LitematicaBE/printer/Printer.h"
 #include "LitematicaBE/selection/SwordTool.h"
 #include "LitematicaBE/ui/Menu.h"
@@ -63,6 +66,16 @@ bool LitematicaBE::load() {
         logger.warn("failed to create schematics dir: {} ({})", util::toUtf8(schematicsDir), ec.message());
     } else {
         logger.info("put .litematic/.mcstructure files here: {}", util::toUtf8(schematicsDir));
+    }
+
+    auto const serverRoot = std::filesystem::current_path(ec);
+    std::string packStatus;
+    if (ec) {
+        logger.warn("无法获取服务器目录：{}", ec.message());
+    } else if (core::pack::installProjectionPacks(serverRoot, core::pack::embeddedProjectionPacks(), packStatus)) {
+        logger.info("投影包：{}", packStatus);
+    } else {
+        logger.warn("投影包未能自动安装：{}", packStatus);
     }
 
     // 尽早挂上 BlockSource 捕获：世界加载时会大量调用 BlockSource 的虚函数，
@@ -123,7 +136,11 @@ bool LitematicaBE::enable() {
     }
 
     command::registerLitCommand();
+#if defined(LITEMATICABE_PISTON_AB) && LITEMATICABE_PISTON_AB
+    logger.info("command /litab registered (probe / info / load / layer / reload / place / save)");
+#else
     logger.info("command /lit registered (probe / info / load / layer / share / sel / save / saveat)");
+#endif
 
     // 映射表是投影加载的前提；启动时就加载，失败原因能在日志里直接看到。
     auto& ghostMap = mapping::GhostMap::getInstance();
@@ -131,6 +148,13 @@ bool LitematicaBE::enable() {
         logger.info("ghost map loaded: {} block entries", ghostMap.stats().blocks);
     } else {
         logger.warn("ghost map NOT loaded ({}): /lit load will fail", ghostMap.lastError());
+    }
+
+    auto& javaMap = mapping::JavaBlockMap::getInstance();
+    if (javaMap.load(getSelf().getModDir() / "data" / "java_blockmap")) {
+        logger.info("Java block mapping loaded");
+    } else {
+        logger.error("Java block mapping load failed: {}", javaMap.lastError());
     }
 
     // 内置上传页：默认只监听 127.0.0.1，token 在 config/upload.json。

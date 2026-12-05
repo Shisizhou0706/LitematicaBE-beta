@@ -21,11 +21,12 @@ namespace litematicabe::selection {
 
 namespace {
 
-// 选点工具的唯一触发物（旧项目同款）。
+// 选点工具的唯一触发物。
 constexpr char const* kSwordName = "minecraft:wooden_sword";
 
-// 下线清理轮询间隔：玩家退服/掉线后选区与线框都该消失。
-constexpr std::int64_t kPruneIntervalMs = 2000;
+// 有选区时每个标准服务端刻刷新颜色；空闲时不用扫描在线玩家。
+constexpr std::int64_t kColorIntervalMs = 50;
+constexpr std::int64_t kIdleIntervalMs = 200;
 
 bool gInstalled{};
 bool gPolling{};
@@ -42,6 +43,10 @@ void schedulePrune(std::int64_t delayMs) {
             if (!gPolling) {
                 return;
             }
+            if (SelectionStore::getInstance().size() == 0) {
+                schedulePrune(kIdleIntervalMs);
+                return;
+            }
             std::unordered_set<std::string> online;
             if (auto level = ::ll::service::getLevel()) {
                 level->forEachPlayer([&](::Player& p) {
@@ -51,7 +56,7 @@ void schedulePrune(std::int64_t delayMs) {
             }
             (void)SelectionStore::getInstance().prune(online);
             box::prune(online);
-            schedulePrune(kPruneIntervalMs);
+            schedulePrune(kColorIntervalMs);
         },
         std::chrono::milliseconds(delayMs)
     );
@@ -71,7 +76,7 @@ bool install() {
     gInstalled = true;
     if (!gPolling) {
         gPolling = true;
-        schedulePrune(kPruneIntervalMs);
+        schedulePrune(kColorIntervalMs);
     }
     return true;
 }
@@ -125,13 +130,13 @@ bool onUseOn(::Player& player, ::ItemStack& item, ::BlockPos const& pos, unsigne
     case PickStatus::First:
         // 第一点之后旧选区已经作废：把旧框收起来，免得和新的第一点对不上（看起来像"框错了"）。
         box::hide(name);
-        player.sendMessage("§b[选区]§r 第一点 " + pointText(point) + "　§7右键方块点第二点§r");
+        player.sendMessage("§b[选区]§r 第一点 " + pointText(point) + "§7右键方块选第二点§r");
         return true;
 
     case PickStatus::DimensionMismatch:
         player.sendMessage(
             "§c[选区]§r 两次选点必须同一维度：第一点在 " + pointText(result.first)
-            + "　§7先回到那个维度再点第二点（潜行 + 右键可清空重来）§r"
+            + "§7先回到那个维度再选第二点（潜行 + 右键可清空）§r"
         );
         return true;
 
@@ -142,7 +147,7 @@ bool onUseOn(::Player& player, ::ItemStack& item, ::BlockPos const& pos, unsigne
         std::snprintf(
             head,
             sizeof(head),
-            "§b[选区]§r 第二点 %s　范围 %s → %s",
+            "§b[选区]§r 第二点 %s§7范围 %s → %s",
             pointText(point).c_str(),
             pointText(Point{box.minX, box.minY, box.minZ, box.dimid}).c_str(),
             pointText(Point{box.maxX, box.maxY, box.maxZ, box.dimid}).c_str()
@@ -151,15 +156,16 @@ bool onUseOn(::Player& player, ::ItemStack& item, ::BlockPos const& pos, unsigne
         std::snprintf(
             tail,
             sizeof(tail),
-            "　　尺寸 %d × %d × %d（%llu 格）",
+            "§b[选区]§r 尺寸 %d × %d × %d（%llu 格）",
             box.width(),
             box.height(),
             box.depth(),
             static_cast<unsigned long long>(box.volume())
         );
         player.sendMessage(std::string{head} + "\n" + tail);
-        player.sendMessage("§7/lit save stru <名字>§r 存 .mcstructure　§7/lit save lite <名字>§r 存 .litematic");
-        player.sendMessage("§7或 §f潜行 + 左键挥木剑§r 打开面板，在「选区与保存」里点两下存盘");
+        player.sendMessage("§7/lit save stru <名字>§r 存为 .mcstructure");
+        player.sendMessage("或 §7/lit save lite <名字>§r 存为 .litematic");
+        player.sendMessage("§7或 §f左键挥动木剑§r 打开面板，在[选区与保存]里存盘");
         player.sendMessage("§7/lit sel clear§r 清空选区");
         box::show(name, box);
         return true;
@@ -193,7 +199,7 @@ std::string describeSelection(std::string const& playerName) {
 
     Point first;
     if (store.firstPoint(playerName, first)) {
-        return "已点第一点 " + pointText(first) + "，还差第二点（木剑右键方块）";
+        return "已选第一点 " + pointText(first) + "，还差第二点（木剑右键方块）";
     }
     return "还没有选区：手持木剑右键方块两次（潜行 + 右键可清空）";
 }

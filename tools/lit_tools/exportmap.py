@@ -130,6 +130,14 @@ def build() -> tuple[dict, Report]:
                     aliases.append(alias)
                     report.aliases += 1
 
+    # SG 的 Java 陶瓦目标是 hardened_clay；反向导出用现代 Java ID。
+    blocks["hardened_clay"] = {"java": "minecraft:terracotta"}
+    blocks["normal_stone_stairs"] = {"java": "minecraft:stone_stairs"}
+    blocks["stone_stairs"] = {"java": "minecraft:cobblestone_stairs"}
+    blocks["pale_oak_standing_sign"] = {"java": "minecraft:pale_oak_sign"}
+    blocks["poplar_standing_sign"] = {"java": "minecraft:poplar_sign"}
+    blocks["prismarine_bricks_stairs"] = {"java": "minecraft:prismarine_brick_stairs"}
+
     # 空 states / 空 aliases 不落盘，文件更小也更好读
     for entry in blocks.values():
         if not entry.get("states"):

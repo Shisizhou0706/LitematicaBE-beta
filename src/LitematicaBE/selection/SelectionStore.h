@@ -36,10 +36,10 @@ struct Box {
 };
 
 enum class PickStatus : int {
-    First            = 0, //< 记下了第一点，等第二点
-    Second           = 1, //< 记下了第二点，选区完成
-    DimensionMismatch = 2, //< 两次点击不在同一维度（保留第一点）
-    Cooling          = 3, //< 冷却中，这一击不处理
+    First            = 0, // 记下了第一点，等第二点
+    Second           = 1, // 记下了第二点，选区完成
+    DimensionMismatch = 2, // 两次点击不在同一维度（保留第一点）
+    Cooling          = 3, // 冷却中，这一击不处理
 };
 
 struct PickResult {
@@ -95,7 +95,8 @@ private:
     std::unordered_map<std::string, Entry> mEntries;
 };
 
-// 选区线框（ShapeDrawer 全局形状）：与选区状态一起维护，清选区时收回。
+// 选区线框只发给选区所有者所在的匹配维度；清选区时销毁。
+// prune 同步当前视图：玩家离线、换维度、返回或选区显示设置变化。
 namespace box {
 void show(std::string const& playerName, Box const& box);
 void hide(std::string const& playerName);

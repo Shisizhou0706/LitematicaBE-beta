@@ -1,4 +1,4 @@
-﻿#include "LitematicaBE/ui/Menu.h"
+#include "LitematicaBE/ui/Menu.h"
 
 #include "LitematicaBE/ui/ActionSink.h"
 
@@ -50,7 +50,7 @@ namespace savetool  = litematicabe::command::savetool;
 
 using ActionFn = std::function<void(::Player&)>;
 
-constexpr char const* kVersion = "4.0.0";
+constexpr char const* kVersion = "26.60.2";
 
 // ───────────────────────────────── 小工具 ─────────────────────────────────
 
@@ -71,13 +71,7 @@ std::string thousandsOf(std::uint64_t value) {
     return out;
 }
 
-// `std::filesystem::path` → UTF-8 `std::string`（Windows 上 `string()` 是 GBK，直接用会乱码）。
-std::string utf8Of(std::filesystem::path const& path) {
-    auto const u8 = path.u8string();
-    return std::string(reinterpret_cast<char const*>(u8.data()), u8.size());
-}
-
-std::string filenameOf(std::string const& file) { return utf8Of(std::filesystem::path(file).filename()); }
+std::string utf8Of(std::filesystem::path const& path) { return util::toUtf8(path); }
 
 // 解析整数；带空白容错，失败返回 false（调用方报错，不静默兜底）。
 bool parseInt(std::string const& raw, int& out) {
@@ -142,8 +136,8 @@ std::vector<std::string> projectFiles() {
         if (!entry.is_regular_file(ec)) {
             continue;
         }
-        auto const ext = entry.path().extension().string();
-        if (ext != ".litematic" && ext != ".mcstructure") {
+        auto const ext = entry.path().extension();
+        if (ext != L".litematic" && ext != L".mcstructure") {
             continue;
         }
         files.push_back(utf8Of(entry.path().filename()));
@@ -156,7 +150,7 @@ std::vector<std::string> projectFiles() {
 std::unordered_set<std::string> loadedFileNames() {
     std::unordered_set<std::string> names;
     ghost::ProjectionManager::getInstance().forEachSession([&names](ghost::ProjectionSession& session) {
-        names.insert(filenameOf(session.file()));
+        names.insert(session.file());
         return true;
     });
     return names;
@@ -784,7 +778,7 @@ void buildDisplay(MenuForm& menu, std::string const& name, PlayerUiState& state)
 void buildLayer(MenuForm& menu, std::string const& name, PlayerUiState& state) {
     auto* session = ghost::ProjectionManager::getInstance().active();
     if (session == nullptr) {
-        menu.line("§c没有活动投影：请前往「投影管理」加载。§r");
+        menu.line("§c没有活动投影：请前往[投影管理]加载。§r");
         appendBack(menu, Page::Display);
         return;
     }
@@ -903,9 +897,9 @@ void showLayerRangeForm(::Player& player, std::string const& name) {
 
 void buildAbout(MenuForm& menu) {
     menu.line("LitematicaBE " + std::string(kVersion));
-    menu.line("重构正式版");
+    menu.line("基岩版最好的服务端一站式投影集成插件");
     menu.line("项目地址：https://github.com/copper-lamp/LitematicaBE");
-    menu.line("开发仓库：https://github.com/Shisizhou0706/LitematicaBE");
+    menu.line("开发仓库：https://github.com/Shisizhou0706/LitematicaBE-beta");
     menu.line("QQ 群：861900673");
     menu.line("本项目为 AGPL v3.0 开源，欢迎参与贡献");
     menu.line("更多内容正在开发完善中，当前不代表最终品质");
