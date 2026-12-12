@@ -13,6 +13,7 @@
 #include "LitematicaBE/mapping/BedrockToJava.h"
 #include "LitematicaBE/mapping/GhostMap.h"
 #include "LitematicaBE/mapping/JavaBlockMap.h"
+#include "LitematicaBE/mapping/PlacementMaterial.h"
 #include "LitematicaBE/printer/Printer.h"
 #include "LitematicaBE/selection/SwordTool.h"
 #include "LitematicaBE/ui/Menu.h"
@@ -103,6 +104,11 @@ bool LitematicaBE::enable() {
         if (!core::place::loadOptions(placeError)) {
             logger.warn("place config NOT loaded ({}): /lit place uses defaults (creative only)", placeError);
         }
+    }
+
+    std::string materialError;
+    if (!mapping::loadPlacementMaterials(getSelf().getModDir() / "data" / "placement_materials.json", materialError)) {
+        logger.warn("placement_materials.json NOT loaded ({}), keeping existing material rules", materialError);
     }
 
     ghost::share::load();

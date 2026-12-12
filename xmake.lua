@@ -182,7 +182,7 @@ target("LitematicaBE")
         -- 只打包运行时读取的映射表。
         local dataDst = path.join(os.projectdir(), "bin", target:name(), "data")
         os.mkdir(dataDst)
-        for _, name in ipairs({"export_map.json", "ghost_map_v2.json", "occlusion.json"}) do
+        for _, name in ipairs({"export_map.json", "ghost_map_v2.json", "occlusion.json", "placement_materials.json"}) do
             os.cp(path.join(data_src, name), path.join(dataDst, name))
         end
         local javaDst = path.join(dataDst, "java_blockmap")

@@ -6,6 +6,7 @@
 #include "LitematicaBE/ghost/ProjectionSession.h"
 #include "LitematicaBE/mapping/BlockStateText.h"
 #include "LitematicaBE/mapping/PlaceResolve.h"
+#include "LitematicaBE/mapping/PlacementMaterial.h"
 #include "LitematicaBE/mapping/RedstonePlacement.h"
 #include "LitematicaBE/printer/PrinterConfig.h"
 
@@ -389,7 +390,7 @@ void runForPlayer(::Player& player, ghost::ProjectionSession& session) {
 
         // 主层已落地就扣主材料，即使附加层失败；之后重试只补附加层，不重复扣料。
         if (written.primaryOk && needsPrimaryItem) {
-            if (slot >= 0 && slot < inv.getContainerSize() && place::stackIsBlockType(inv.getItem(slot), targetType)) {
+            if (slot >= 0 && slot < inv.getContainerSize() && mapping::matchesPlacementItem(inv.getItem(slot), targetType)) {
                 if (place::isContainerStack(inv.getItem(slot))) shulkerMaterials.invalidate();
                 inv.removeItem(slot, 1);
                 invDirty = true;

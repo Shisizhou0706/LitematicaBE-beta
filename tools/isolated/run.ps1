@@ -119,7 +119,7 @@ function Stage-Runtime {
     $data = Join-Path $plugin 'data'
     if (!$StateFamilies) { Copy-PlainTree (Join-Path $bin 'data') $data }
     else {
-        foreach ($file in 'export_map.json','ghost_map_v2.json','occlusion.json') {
+        foreach ($file in 'export_map.json','ghost_map_v2.json','occlusion.json','placement_materials.json') {
             Copy-PlainFile (Join-Path (Join-Path $bin 'data') $file) (Join-Path $data $file)
         }
         foreach ($file in 'blockmap.json','project_rules.json') {

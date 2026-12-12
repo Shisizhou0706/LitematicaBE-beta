@@ -1,4 +1,5 @@
 #include "LitematicaBE/mapping/JavaBlockMap.h"
+#include "LitematicaBE/mapping/PlacementMaterial.h"
 #include "LitematicaBE/mapping/RedstonePlacement.h"
 
 #include <iostream>
@@ -206,9 +207,25 @@ int main(int argc, char** argv) {
         check(!inactiveRedstonePlacement({"minecraft:oak_trapdoor", {{"open_bit", "1"}}})
             && !inactiveRedstonePlacement({"custom:stone_button", {{"button_pressed_bit", "1"}}}),
             "non-redstone and custom states retain their values");
-        check(redstonePlacementItemName(placeRepeater->name) == "minecraft:repeater"
-            && redstonePlacementItemName("minecraft:powered_comparator") == "minecraft:comparator"
-            && redstonePlacementItemName(wire->name) == "minecraft:redstone", "redstone placement item IDs");
+        auto const data = std::filesystem::path(argv[1]) / "..";
+        std::string error;
+        if (!loadPlacementMaterials(data / "placement_materials.json", error)) throw std::runtime_error(error);
+        check(placementItemName(placeRepeater->name) == "minecraft:repeater"
+            && placementItemName("minecraft:powered_comparator") == "minecraft:comparator"
+            && placementItemName(wire->name) == "minecraft:redstone"
+            && placementItemName("minecraft:trip_wire") == "minecraft:string"
+            && placementItemName("minecraft:daylight_detector_inverted") == "minecraft:daylight_detector",
+            "redstone placement item IDs");
+        check(matchesPlacementItemName("minecraft:hopper", "minecraft:hopper")
+            && matchesPlacementItemName("minecraft:bed", "minecraft:bed")
+            && !matchesPlacementItemName("minecraft:stone", "minecraft:stone")
+            && !matchesPlacementItemName("custom:hopper", "minecraft:hopper")
+            && !matchesPlacementItemName("minecraft:hopper_minecart", "minecraft:hopper"), "exact name whitelist");
+        check(matchesPlacementItemName("minecraft:repeater", "minecraft:powered_repeater")
+            && matchesPlacementItemName("minecraft:redstone_lamp", "minecraft:lit_redstone_lamp")
+            && !matchesPlacementItemName("minecraft:comparator", "minecraft:powered_repeater"), "material aliases");
+        check(!loadPlacementMaterials(data / "java_blockmap" / "blockmap.json", error) && !error.empty()
+            && matchesPlacementItemName("minecraft:hopper", "minecraft:hopper"), "invalid table keeps prior rules");
         auto const furnace = map.map("furnace", {{"facing", "west"}, {"lit", "true"}});
         check(furnace.primary.name == "minecraft:lit_furnace" && furnace.primary.states == StatePairs{
             {"minecraft:cardinal_direction", "west"},

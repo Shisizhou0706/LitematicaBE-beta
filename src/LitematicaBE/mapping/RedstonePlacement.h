@@ -68,16 +68,6 @@ inline std::optional<BedrockBlockState> inactiveRedstonePlacement(BedrockBlockSt
     return target;
 }
 
-inline std::string_view redstonePlacementItemName(std::string_view name) {
-    name = redstonePlacementName(name);
-    if (name == "minecraft:unpowered_repeater") return "minecraft:repeater";
-    if (name == "minecraft:unpowered_comparator") return "minecraft:comparator";
-    if (name == "minecraft:redstone_wire") return "minecraft:redstone";
-    if (name == "minecraft:trip_wire") return "minecraft:string";
-    if (name == "minecraft:daylight_detector_inverted") return "minecraft:daylight_detector";
-    return name;
-}
-
 // 比较已放下的方块，允许红石在原版更新后改变通电状态。
 bool matchesAssistPlacement(::Block const& current, ::Block const& target);
 

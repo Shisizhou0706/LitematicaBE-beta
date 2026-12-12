@@ -1,0 +1,13 @@
+{
+  "same_name_items": [
+    "minecraft:bed",
+    "minecraft:hopper"
+  ],
+  "block_to_item": {
+    "minecraft:unpowered_repeater": "minecraft:repeater",
+    "minecraft:unpowered_comparator": "minecraft:comparator",
+    "minecraft:redstone_wire": "minecraft:redstone",
+    "minecraft:trip_wire": "minecraft:string",
+    "minecraft:daylight_detector_inverted": "minecraft:daylight_detector"
+  }
+}

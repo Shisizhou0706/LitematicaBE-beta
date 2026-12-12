@@ -1,5 +1,5 @@
 #include "LitematicaBE/core/place/PlaceGuard.h"
-#include "LitematicaBE/mapping/RedstonePlacement.h"
+#include "LitematicaBE/mapping/PlacementMaterial.h"
 
 #include "mc/deps/nbt/ByteTag.h"
 #include "mc/deps/nbt/CompoundTag.h"
@@ -106,7 +106,7 @@ std::string_view entryName(::CompoundTag const& entry) {
 }
 
 std::string_view entryMaterialName(::CompoundTag const& entry) {
-    return mapping::redstonePlacementItemName(entryName(entry));
+    return mapping::placementItemName(entryName(entry));
 }
 
 // 原生数量用 Byte，同时兼容 Short 和 Int。
@@ -145,7 +145,7 @@ int takeFromContainer(::ItemStackBase& stack, ::BlockType const& type, int want)
     auto const* items = containerItemsOf(stack.mUserData.get());
     if (items == nullptr) return 0;
 
-    auto const wantName = mapping::redstonePlacementItemName(type.getTypeName());
+    auto const wantName = mapping::placementItemName(type.getTypeName());
     std::size_t first = 0;
     for (; first < items->size(); ++first) {
         auto const* entry = asEntry((*items)[first]);
@@ -228,32 +228,17 @@ bool isFluidType(::BlockType const& type) {
     return nameHas(name, "water") || nameHas(name, "lava") || nameHas(name, "flowing");
 }
 
-bool stackIsBlockType(::ItemStackBase const& stack, ::BlockType const& type) {
-    if (stack.isNull() || stack.mCount == 0) {
-        return false;
-    }
-    if (stack.mBlock != nullptr && &stack.mBlock->getBlockType() == &type) {
-        return true;
-    }
-    auto const* item = stack.mItem.get();
-    auto const& name = type.getTypeName();
-    auto const materialName = mapping::redstonePlacementItemName(name);
-    return item != nullptr && (item->mBlockType == &type
-        || (name == "minecraft:bed" && stack.getTypeName() == "minecraft:bed")
-        || (materialName != name && mapping::redstonePlacementItemName(stack.getTypeName()) == materialName));
-}
-
 int findBlockItemSlot(::Inventory& inv, ::BlockType const& type, int preferSlot) {
     int const size = inv.getContainerSize();
 
-    if (preferSlot >= 0 && preferSlot < size && stackIsBlockType(inv.getItem(preferSlot), type)) {
+    if (preferSlot >= 0 && preferSlot < size && mapping::matchesPlacementItem(inv.getItem(preferSlot), type)) {
         return preferSlot;
     }
     for (int i = 0; i < size; ++i) {
         if (i == preferSlot) {
             continue;
         }
-        if (stackIsBlockType(inv.getItem(i), type)) {
+        if (mapping::matchesPlacementItem(inv.getItem(i), type)) {
             return i;
         }
     }
@@ -263,7 +248,7 @@ int findBlockItemSlot(::Inventory& inv, ::BlockType const& type, int preferSlot)
 bool hasBlockItem(::Inventory& inv, ::BlockType const& type, int skipSlot) {
     int const size = inv.getContainerSize();
     for (int i = 0; i < size; ++i) {
-        if (i != skipSlot && stackIsBlockType(inv.getItem(i), type)) return true;
+        if (i != skipSlot && mapping::matchesPlacementItem(inv.getItem(i), type)) return true;
     }
     for (int i = 0; i < size; ++i) {
         if (i != skipSlot && countInContainer(inv.getItem(i), type) > 0) return true;
@@ -279,7 +264,7 @@ int countBlockItem(::Inventory& inv, ::BlockType const& type, int skipSlot) {
             continue;
         }
         auto const& stack = inv.getItem(i);
-        if (stackIsBlockType(stack, type)) {
+        if (mapping::matchesPlacementItem(stack, type)) {
             total += static_cast<int>(stack.mCount);
             continue;
         }
@@ -299,7 +284,7 @@ int countInContainer(::ItemStackBase const& stack, ::BlockType const& type) {
         return 0;
     }
 
-    auto const wantName = mapping::redstonePlacementItemName(type.getTypeName());
+    auto const wantName = mapping::placementItemName(type.getTypeName());
     int         total    = 0;
     for (std::size_t i = 0; i < list->size(); ++i) {
         auto const* entry = asEntry((*list)[i]);
@@ -323,7 +308,7 @@ int takeBlockItem(::Inventory& inv, ::BlockType const& type, int want, int skipS
             continue;
         }
         auto const& stack = inv.getItem(i);
-        if (!stackIsBlockType(stack, type)) {
+        if (!mapping::matchesPlacementItem(stack, type)) {
             continue;
         }
         int const have = static_cast<int>(stack.mCount);
@@ -380,7 +365,7 @@ void ShulkerMaterialIndex::invalidate() {
 
 ShulkerMaterialIndex::Slot* ShulkerMaterialIndex::firstSlot(::BlockType const& type) {
     if (!mBuilt) build();
-    auto const it = mSlots.find(std::string{mapping::redstonePlacementItemName(type.getTypeName())});
+    auto const it = mSlots.find(std::string{mapping::placementItemName(type.getTypeName())});
     return it == mSlots.end() || it->second.empty() ? nullptr : &it->second.back();
 }
 
@@ -400,7 +385,7 @@ int ShulkerMaterialIndex::findSlot(::BlockType const& type) {
 ::ItemStack ShulkerMaterialIndex::extractOne(::BlockType const& type, int slot) {
     if (slot < 0 || slot != findSlot(type)) return {};
 
-    auto const materialName = mapping::redstonePlacementItemName(type.getTypeName());
+    auto const materialName = mapping::placementItemName(type.getTypeName());
     auto const it = mSlots.find(std::string{materialName});
     auto& slots = it->second;
     auto& box = const_cast<::ItemStack&>(mInventory.getItem(slot));
@@ -414,7 +399,7 @@ int ShulkerMaterialIndex::findSlot(::BlockType const& type) {
         tag["Name"] = ::StringTag(std::string{entryName(*entry)});
         tag["Count"] = ::ByteTag(1);
         auto item = ::ItemStack::fromTag(tag);
-        if (!stackIsBlockType(item, type) || takeFromContainer(box, type, 1) != 1) return {};
+        if (!mapping::matchesPlacementItem(item, type) || takeFromContainer(box, type, 1) != 1) return {};
         if (--slots.back().remaining == 0) slots.pop_back();
         return item;
     }
@@ -464,7 +449,7 @@ EquipResult equipPlacementItem(
     ::ItemStack material;
     if (creativeSupply) material.reinit(target, 1);
     else material = shulkers.extractOne(type, boxSlot);
-    if (!stackIsBlockType(material, type)) return EquipResult::Missing;
+    if (!mapping::matchesPlacementItem(material, type)) return EquipResult::Missing;
     material.serverInitNetId();
 
     if (empty < hotbarSize && selection == HotbarSelection::PreferMatching) {

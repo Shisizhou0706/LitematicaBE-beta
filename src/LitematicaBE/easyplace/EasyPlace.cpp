@@ -3,6 +3,7 @@
 #include "LitematicaBE/ghost/BlockHook.h"
 #include "LitematicaBE/ghost/CellWrite.h"
 #include "LitematicaBE/ghost/ProjectionManager.h"
+#include "LitematicaBE/mapping/PlacementMaterial.h"
 #include "LitematicaBE/mapping/RedstonePlacement.h"
 #include "LitematicaBE/ui/MenuState.h"
 
@@ -54,11 +55,6 @@ namespace litematicabe::easyplace {
 namespace {
 
 namespace place = litematicabe::core::place;
-
-bool samePlacementMaterial(::BlockType const& incoming, ::BlockType const& target) {
-    return &incoming == &target || mapping::redstonePlacementItemName(incoming.getTypeName())
-        == mapping::redstonePlacementItemName(target.getTypeName());
-}
 
 // 开关按玩家名存：命令层拿到的只有名字，会话对象随时可能重生/换维度。
 std::unordered_set<std::string> gEnabled;
@@ -163,7 +159,7 @@ void replacementApplied(::BlockPos const& pos, ::Block const& incoming, ::Block 
     if (!transaction || context.player != &transaction->player || !context.mainHand
         || !transaction->handBefore || context.slot != transaction->slot
         || context.player->getPlayerGameType() == ::GameType::Creative
-        || samePlacementMaterial(incoming.getBlockType(), target.getBlockType())) {
+        || mapping::samePlacementMaterial(incoming.getBlockType(), target.getBlockType())) {
         return;
     }
 
@@ -436,7 +432,7 @@ filterSetBlock(::BlockSource& source, ::BlockPos const& pos, ::Block const& inco
 
     // 同一方块类型、只是状态不同（楼梯朝向/台阶上下半…）：引擎扣的就是同一个物品，
     // 直接改状态即可，不需要任何会计。
-    if (samePlacementMaterial(*incomingType, *targetType)) {
+    if (mapping::samePlacementMaterial(*incomingType, *targetType)) {
         out = target;
         ctx.filled.push_back(pos);
         ++sStats.replacedSameItem;
@@ -588,7 +584,7 @@ equipForUseOn(::Player& player, ::ItemStack& item, ::BlockPos const& at, uchar f
     if (!place::isReplaceableForPrint(clicked, nullptr, 0)) pos = at + offsets[face];
     auto const* target = projectedBlockAt(player, pos);
     if (!target || !accessible(pos) || place::isFluidType(target->getBlockType())
-        || place::stackIsBlockType(item, target->getBlockType())) {
+        || mapping::matchesPlacementItem(item, target->getBlockType())) {
         return std::nullopt;
     }
     auto const& current = source.getBlock(pos);

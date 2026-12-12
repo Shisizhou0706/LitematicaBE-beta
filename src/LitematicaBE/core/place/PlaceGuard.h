@@ -24,8 +24,6 @@ struct PairPart {
 
 [[nodiscard]] std::optional<PairPart> pairPart(::Block const& block);
 
-[[nodiscard]] bool stackIsBlockType(::ItemStackBase const& stack, ::BlockType const& type);
-
 // 优先检查 preferSlot。未找到时返回 -1。
 [[nodiscard]] int findBlockItemSlot(::Inventory& inv, ::BlockType const& type, int preferSlot = -1);
 

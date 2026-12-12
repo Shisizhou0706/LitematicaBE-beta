@@ -61,7 +61,7 @@ target_end()
 
 target("java_block_map")
     set_kind("binary")
-    add_files("java_block_map.cpp", "../src/LitematicaBE/mapping/JavaBlockMap.cpp")
+    add_files("java_block_map.cpp", "../src/LitematicaBE/mapping/JavaBlockMap.cpp", "../src/LitematicaBE/mapping/PlacementMaterial.cpp")
     add_packages("nlohmann_json")
     add_tests("default", {runargs = {path.join(os.scriptdir(), "../resources/data/java_blockmap")}})
 target_end()
